@@ -8,8 +8,7 @@ COPY --from=java /opt/java/openjdk /opt/java
 ENV JAVA_HOME=/opt/java SPARK_HOME=/opt/spark PYSPARK_PYTHON=python3 PYSPARK_DRIVER_PYTHON=python3 \
     PYTHONPATH=/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9-src.zip \
     PATH=/opt/java/bin:/opt/spark/bin:$PATH
-RUN pip install --no-cache-dir numpy==1.24.0 pandas==1.5.2 matplotlib==3.6.2 \
-        jupyterlab==3.6.8 nbconvert==7.2.6 ipykernel==6.19.0 matplotlib-inline==0.1.6
+# Download Spark and check it
 RUN python3 - <<'PY'
 import hashlib, tarfile, urllib.request
 url = "https://archive.apache.org/dist/spark/spark-3.0.0/spark-3.0.0-bin-hadoop3.2.tgz"
@@ -20,4 +19,9 @@ assert hashlib.sha512(open("/tmp/spark.tgz", "rb").read()).hexdigest() == sha512
 tarfile.open("/tmp/spark.tgz").extractall("/opt")
 PY
 RUN mv /opt/spark-3.0.0-bin-hadoop3.2 /opt/spark && rm /tmp/spark.tgz
+
+# Python libraries. This step comes last, so changing them does not download Spark again.
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+
 WORKDIR /opt/workspace

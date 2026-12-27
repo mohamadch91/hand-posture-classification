@@ -1,0 +1,8 @@
+# Python libraries of the Spark and JupyterLab image, installed by the Dockerfile
+numpy==1.24.0
+pandas==1.5.2
+matplotlib==3.6.2
+jupyterlab==3.6.8
+nbconvert==7.2.6
+ipykernel==6.19.0
+matplotlib-inline==0.1.6
