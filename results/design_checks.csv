@@ -1,0 +1,4 @@
+algorithm,"unseen users, set features","unseen users, raw coordinates","random split, set features"
+Logistic Regression,0.8281194454319232,0.7535104870245289,0.9619220308250227
+Random Forest,0.8996178457163171,0.8139441876999645,0.9958554591374175
+Multilayer Perceptron,0.803323853537149,0.7526217561322431,0.998251521823598
