@@ -100,7 +100,7 @@ services:
       - 127.0.0.1:8888:8888   # no token is set, so only this computer can reach it
       - 127.0.0.1:4040:4040
     volumes:
-      - ..:/opt/workspace
+      - ..:/opt/workspace 
     hostname: 10.20.30.100
     networks:
       hadoop_net:
