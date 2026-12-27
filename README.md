@@ -4,7 +4,7 @@ Course project for *Big Data Analytics and Text Mining, Module 2*, University of
 
 **Authors:** [Author names]
 
-A glove with reflective markers is recorded by motion-capture cameras. Each record is a set of 3 to 12 points in 3D, and nothing says which point belongs to which finger. We classify each record into one of five postures (Fist, Stop, Point1, Point2, Grab) with three Spark ML algorithms, and test them on people who are not in the training data.
+A glove with reflective markers is recorded by motion-capture cameras. Each record is a set of 3 to 12 points in 3D, and nothing says which point belongs to which finger. We classify each record into one of five postures (Fist, Stop, Point1, Point2, Grab) with five Spark ML algorithms, and test them on people who are not in the training data. We also group the records with K-Means, written by hand with map and reduce steps on Spark.
 
 ## Results
 
@@ -12,10 +12,14 @@ A glove with reflective markers is recorded by motion-capture cameras. Each reco
 |---|---|---|---|
 | Baseline (most frequent class) | 20.0% | 0.067 | |
 | Logistic Regression | 82.8% | 0.819 | 83.8% |
-| **Random Forest** | **90.0%** | **0.895** | **87.6%** |
-| Multilayer Perceptron | 80.3% | 0.783 | 79.6% |
+| Linear SVM | 75.5% | 0.728 | 81.4% |
+| **Random Forest** | **90.0%** | **0.896** | **86.8%** |
+| Gradient-Boosted Trees | 86.8% | 0.862 | 80.6% |
+| Multilayer Perceptron | 75.8% | 0.730 | 85.3% |
 
-With a random split of the records the same models reach 96% to 99.8%, because records of the same person are near copies. We therefore split by user. The notebook compares both.
+K-Means does not use the labels, so it is not in this table. With K = 5, one cluster is mostly Grab, one mostly Stop and one mostly Fist, while the other two mix the pointing postures and part of Stop (purity 0.67, adjusted Rand index 0.46). Our implementation reaches the same loss as the K-Means included in Spark.
+
+With a random split of the records the same classifiers reach 93% to 99.7%, because records of the same person are near copies. We therefore split by user. The notebook compares both.
 
 ## Project structure
 
@@ -25,22 +29,24 @@ slides/hand_posture_classification.pptx       slides for the presentation, with 
 docker/docker-compose.yml                     Hadoop and Spark cluster
 docker/hadoop.env                             Hadoop settings
 docker/spark/Dockerfile                       Spark and JupyterLab image
+docker/spark/requirements.txt                 Python libraries installed in that image
 results/                                      tables (CSV) and figures (PNG) written by the notebook
-requirements.txt                              libraries for running without Docker
 data/                                         created by the notebook, not in the repository
 ```
 
 ## How to run
 
-### With the Docker cluster
+You need [Docker](https://docs.docker.com/get-docker/) with 8 GB of memory or more (we used 16 GB). In Docker Desktop, set it in *Settings > Resources*.
 
-You need Docker with about 8 GB of memory. The first start builds the Spark image and takes a few minutes.
+**1. Start the cluster** from the project folder. The first start downloads and builds the images, which takes a few minutes.
 
 ```bash
 docker compose -f docker/docker-compose.yml up -d --build
 ```
 
-Open <http://localhost:8888/lab/tree/notebooks/hand_posture_classification.ipynb> and choose *Run > Run All Cells*. The notebook downloads the dataset, copies it to HDFS and trains the models. The full run took 6.3 minutes on our machine.
+**2. Open the notebook** at <http://localhost:8888/lab/tree/notebooks/hand_posture_classification.ipynb>.
+
+**3. Run it** with *Run > Run All Cells*. The notebook downloads the dataset, copies it to HDFS and trains the models. The full run took 33 minutes on our machine. Results can change a little from run to run, most of all for the Multilayer Perceptron.
 
 The project folder is mounted in JupyterLab, so a notebook saved in JupyterLab is also saved in this folder.
 
@@ -51,35 +57,21 @@ The project folder is mounted in JupyterLab, so a notebook saved in JupyterLab i
 | HDFS namenode | <http://localhost:9870> |
 | Spark application (while the notebook runs) | <http://localhost:4040> |
 
-To stop the cluster:
+**4. Stop the cluster** when you finish:
 
 ```bash
 docker compose -f docker/docker-compose.yml down
 ```
-
-### Without Docker
-
-You need Python 3.10 and Java 21. The notebook finds no Spark master and uses Spark in local mode.
-
-```bash
-pip install -r requirements.txt
-```
-
-```bash
-jupyter lab notebooks/hand_posture_classification.ipynb
-```
-
-Results can differ slightly from the cluster, because the Spark version is different.
 
 ## Experimental setting
 
 | | |
 |---|---|
 | Physical machine | Apple M4 Pro, 12 cores (8 performance and 4 efficiency, up to 4.5 GHz), 24 GB RAM |
-| Virtual machine | 1 (Docker Desktop, Linux), 12 cores, 7.65 GB RAM |
+| Virtual machine | 1 (Docker Desktop, Linux), 12 cores, 15.6 GB RAM |
 | Storage | HDFS 3.2.1: 1 namenode, 2 datanodes |
 | Computation | Spark 3.0.0 standalone: 1 master, worker 1 with 5 cores and 4 GB, worker 2 with 2 cores and 2 GB |
-| Spark executors | 2, with 2 GB each, 7 cores in total |
+| Spark executors | 2, with 1.2 GB each, 7 cores in total |
 
 The cluster follows the setup of HW3 in [mohamadch91/cloudComputing-HWs](https://github.com/mohamadch91/cloudComputing-HWs/tree/hw-3/HW3). HDFS uses the [Big Data Europe](https://github.com/big-data-europe/docker-hadoop) images. There is no official Docker image for Spark 3.0.0, so ours is built from the [Apache release](https://archive.apache.org/dist/spark/spark-3.0.0/) and checks its published checksum.
 
