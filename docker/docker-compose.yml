@@ -1,0 +1,108 @@
+# Hadoop 3.2.1 + Spark 3.0.0 cluster.
+# Adapted from HW3 of https://github.com/mohamadch91/cloudComputing-HWs (branch hw-3).
+# Changes: the whole project tree is mounted as /opt/workspace, HDFS data lives in
+# named volumes, every service is on the same fixed-address network as before.
+name: hand-posture
+
+services:
+  # ---------------------------------------------------------------- HDFS
+  namenode:
+    image: hoseinlook/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    volumes:
+      - namenode:/hadoop/dfs/name
+    environment:
+      - CLUSTER_NAME=hand-posture
+    ports:
+      - 127.0.0.1:9870:9870
+    env_file:
+      - ./hadoop.env
+    hostname: 10.20.30.11
+    networks:
+      hadoop_net:
+        ipv4_address: 10.20.30.11
+
+  datanode1:
+    image: hoseinlook/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    volumes:
+      - datanode1:/hadoop/dfs/data
+    environment:
+      SERVICE_PRECONDITION: "namenode:9870"
+    env_file:
+      - ./hadoop.env
+    hostname: 10.20.30.21
+    networks:
+      hadoop_net:
+        ipv4_address: 10.20.30.21
+
+  datanode2:
+    image: hoseinlook/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    volumes:
+      - datanode2:/hadoop/dfs/data
+    environment:
+      SERVICE_PRECONDITION: "namenode:9870"
+    env_file:
+      - ./hadoop.env
+    hostname: 10.20.30.22
+    networks:
+      hadoop_net:
+        ipv4_address: 10.20.30.22
+
+  # ---------------------------------------------------------------- Spark
+  spark-master:
+    image: hoseinlook/spark-master:3.0.0
+    ports:
+      - 127.0.0.1:8080:8080
+    networks:
+      hadoop_net:
+        ipv4_address: 10.20.30.31
+
+  spark-worker-1:
+    image: hoseinlook/spark-worker:3.0.0
+    environment:
+      - SPARK_WORKER_CORES=5
+      - SPARK_WORKER_MEMORY=4g
+    depends_on:
+      - spark-master
+    hostname: 10.20.30.32
+    networks:
+      hadoop_net:
+        ipv4_address: 10.20.30.32
+
+  spark-worker-2:
+    image: hoseinlook/spark-worker:3.0.0
+    environment:
+      - SPARK_WORKER_CORES=2
+      - SPARK_WORKER_MEMORY=2g
+    depends_on:
+      - spark-master
+    hostname: 10.20.30.33
+    networks:
+      hadoop_net:
+        ipv4_address: 10.20.30.33
+
+  # ---------------------------------------------------------------- Driver
+  jupyterlab:
+    build: ./jupyterlab          # replaces hoseinlook/jupyterlab-spark:3.0.0, see the Dockerfile
+    image: hand-posture/jupyterlab-spark:3.0.0
+    ports:
+      - 127.0.0.1:8888:8888   # no token is set, so only this computer can reach it
+      - 127.0.0.1:4040:4040
+    volumes:
+      - ..:/opt/workspace
+    hostname: 10.20.30.100
+    networks:
+      hadoop_net:
+        ipv4_address: 10.20.30.100
+
+volumes:
+  namenode:
+  datanode1:
+  datanode2:
+
+networks:
+  hadoop_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.20.30.0/24
+          gateway: 10.20.30.1
