@@ -2,7 +2,7 @@
 
 Course project for *Big Data Analytics and Text Mining, Module 2*, University of Bologna.
 
-**Authors:** [Author names]
+**Authors:** Mohammad Choupan and Sara Tajernia
 
 A glove with reflective markers is recorded by motion-capture cameras. Each record is a set of 3 to 12 points in 3D, and nothing says which point belongs to which finger. We classify each record into one of five postures (Fist, Stop, Point1, Point2, Grab) with five Spark ML algorithms, and test them on people who are not in the training data. We also group the records with K-Means, written by hand with map and reduce steps on Spark.
 
